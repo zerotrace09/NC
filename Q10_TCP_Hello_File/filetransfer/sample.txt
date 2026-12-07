@@ -1,0 +1,3 @@
+Hello from TCP File Transfer Experiment!
+This file is being transferred from client to server.
+Computer Networks Lab - Experiment 10(b).

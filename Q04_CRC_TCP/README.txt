@@ -1,0 +1,1 @@
+CRC generator 10011. Port 5304. Receiver first; sender second.

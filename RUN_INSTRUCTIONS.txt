@@ -1,0 +1,580 @@
+# Computer Networks Lab README (Q1–Q19)
+
+**Environment:** Windows 10/11, VS Code, PowerShell, MSYS2 UCRT64 `g++`, Cisco Packet Tracer and Wireshark. Socket programs use Windows Winsock; compile with `-lws2_32`. Start the server/receiver first, then the client/sender. Use `127.0.0.1` for both programs on one PC. For two PCs, use the server's IPv4 address from `ipconfig`.
+
+> Replace filenames in commands if your source files have different names. For Q3–Q7, confirm the port in your source before applying a Wireshark port filter.
+
+## Experiment index
+
+| Q | Experiment | Tool |
+|---|---|---|
+| 1 | Line encoding | C++ |
+| 2 | Small wired/wireless network and networking commands | Packet Tracer / Windows |
+| 3 | Hamming Code error detection/correction | C++ / Wireshark |
+| 4 | CRC error detection | C++ / Wireshark |
+| 5 | One-Bit ARQ / Stop-and-Wait | C++ / Wireshark |
+| 6 | Go-Back-N | C++ / Wireshark |
+| 7 | Selective Repeat | C++ / Wireshark |
+| 8 | Single-Area OSPFv2 | Packet Tracer |
+| 9 | RIP v2 | Packet Tracer |
+| 10 | TCP Hello and File Transfer | C++ Winsock / Wireshark |
+| 11 | TCP Arithmetic and Trigonometry Calculator | C++ Winsock / Wireshark |
+| 12 | TCP Audio and Video File Transfer | C++ Winsock / Wireshark |
+| 13 | UDP File Transfer | C++ Winsock / Wireshark |
+| 14 | Ethernet/IP/TCP/UDP packet-format analysis (wired/wireless) | Wireshark |
+| 15 | Subnetting and IP addressing | Packet Tracer |
+| 16 | DNS lookup | C++ Winsock |
+| 17 | Ethernet/IP/TCP/UDP analysis (wired) | Wireshark |
+| 18 | TCP Multithreaded Chat | C++ Winsock / Wireshark |
+| 19 | UDP Multithreaded Chat | C++ Winsock / Wireshark |
+
+---
+
+## Q1 – Line Encoding
+
+**Aim:** Implement Unipolar NRZ, Polar NRZ, NRZ-I, Bipolar AMI, Manchester and Differential Manchester.
+
+```powershell
+g++ line_encoding.cpp -o line_encoding.exe
+.\line_encoding.exe
+```
+
+Enter a binary string, e.g. `1011001`, and observe the signal levels. If the source is named `exp1.cpp`, substitute that filename and executable name.
+
+## Q2 – Small Wired/Wireless Network and Networking Commands
+
+**Aim:** Set up 2–4 computers using a hub/switch/access point, assign IP addresses, test ping and practise network commands.
+
+**Packet Tracer steps**
+1. Add PC0, PC1, a 2960 switch and (for wireless) an access point.
+2. Connect PCs and AP to the switch using Copper Straight-Through.
+3. Associate wireless laptops with the AP SSID.
+4. Assign same-subnet addresses:
+
+| Device | IP | Mask |
+|---|---|---|
+| PC0 | `192.168.1.10` | `255.255.255.0` |
+| PC1 | `192.168.1.11` | `255.255.255.0` |
+| AP management | `192.168.1.2` | `255.255.255.0` |
+| Optional gateway | `192.168.1.1` | `255.255.255.0` |
+
+5. Configure via PC → Desktop → IP Configuration.
+6. Test `ping 192.168.1.11` from PC0 and `ping 192.168.1.10` from PC1.
+
+**Windows commands (CMD/PowerShell):**
+```powershell
+ipconfig /all
+ping 192.168.1.11
+pathping 192.168.1.11
+arp -a
+netstat -ano
+nbtstat -n
+nslookup example.com
+route print
+tracert example.com
+```
+Optional, if Nmap is installed:
+```powershell
+nmap -sn 192.168.1.0/24
+```
+
+**Switch port/VLAN example:**
+```text
+enable
+configure terminal
+interface range fa0/1-2
+switchport mode access
+switchport access vlan 10
+no shutdown
+end
+show vlan brief
+```
+
+**Optional router gateway:**
+```text
+enable
+configure terminal
+interface gigabitEthernet 0/0
+ip address 192.168.1.1 255.255.255.0
+no shutdown
+end
+show ip interface brief
+```
+
+## Q3 – Hamming Code Error Detection/Correction
+
+**Aim:** Implement error detection/correction for 7/8-bit ASCII data using Hamming Code (or CRC as the manual allows) and demonstrate peer-to-peer packet traces.
+
+For Hamming (7,4), parity positions are 1, 2 and 4; data positions are 3, 5, 6 and 7. Even parity is used. The syndrome identifies a single-bit error position.
+
+**Terminal 1 – Receiver**
+```powershell
+g++ receiver.cpp -o receiver.exe -lws2_32
+.\receiver.exe
+```
+**Terminal 2 – Sender**
+```powershell
+g++ sender.cpp -o sender.exe -lws2_32
+.\sender.exe
+```
+If your implementation is a standalone console program, compile/run its actual source file alone. For Wireshark, capture the actual socket exchange (if implemented over sockets); use the source-code port.
+
+## Q4 – CRC Error Detection
+
+**Aim:** Implement CRC error detection and demonstrate peer-to-peer packet traces.
+
+1. Enter binary data.
+2. Append zeros equal to the generator polynomial degree.
+3. Perform modulo-2 (XOR) division.
+4. Append the remainder to the data.
+5. At the receiver, divide the codeword by the same generator. A zero remainder means no error was detected, not an absolute guarantee of error-free data.
+
+The codebook example uses generator `10011`.
+
+**Terminal 1 – Receiver**
+```powershell
+g++ receiver.cpp -o receiver.exe -lws2_32
+.\receiver.exe
+```
+**Terminal 2 – Sender**
+```powershell
+g++ sender.cpp -o sender.exe -lws2_32
+.\sender.exe
+```
+If your CRC program is console-only, compile and run that source alone.
+
+## Q5 – One-Bit ARQ / Stop-and-Wait
+
+**Aim:** Simulate One-Bit ARQ in peer-to-peer mode.
+
+- Send one frame and wait for its ACK.
+- Alternate sequence number 0/1.
+- If ACK is not received before timeout, retransmit the frame.
+
+**Receiver first:**
+```powershell
+g++ receiver.cpp -o receiver.exe -lws2_32
+.\receiver.exe
+```
+**Then sender:**
+```powershell
+g++ sender.cpp -o sender.exe -lws2_32
+.\sender.exe
+```
+
+## Q6 – Go-Back-N
+
+**Aim:** Simulate Go-Back-N sliding-window ARQ.
+
+- Sender transmits a window of frames.
+- Receiver uses cumulative acknowledgements.
+- On loss/timeout, sender retransmits from the first unacknowledged frame onward.
+
+**Receiver:**
+```powershell
+g++ receiver.cpp -o receiver.exe -lws2_32
+.\receiver.exe
+```
+**Sender:**
+```powershell
+g++ sender.cpp -o sender.exe -lws2_32
+.\sender.exe
+```
+
+## Q7 – Selective Repeat
+
+**Aim:** Simulate Selective Repeat sliding-window ARQ.
+
+- Receiver can buffer valid out-of-order frames.
+- Each frame is acknowledged individually.
+- Only missing/damaged frames are retransmitted.
+
+**Receiver:**
+```powershell
+g++ receiver.cpp -o receiver.exe -lws2_32
+.\receiver.exe
+```
+**Sender:**
+```powershell
+g++ sender.cpp -o sender.exe -lws2_32
+.\sender.exe
+```
+
+> If Q5–Q7 simulate loss in application logic while using TCP underneath, that is application-level frame-loss simulation, not actual TCP packet loss.
+
+## Q8 – Dynamic Routing: Single-Area OSPFv2
+
+**Aim:** Deploy OSPFv2 in Area 0.
+
+Example two-router topology:
+- R1 LAN G0/0: `192.168.1.1/24`
+- R1–R2 link G0/1: `10.0.0.1/30`
+- R2–R1 link G0/1: `10.0.0.2/30`
+- R2 LAN G0/0: `192.168.2.1/24`
+- PC on R1 LAN: `192.168.1.10/24`, gateway `192.168.1.1`
+- PC on R2 LAN: `192.168.2.10/24`, gateway `192.168.2.1`
+
+**R1 CLI:**
+```text
+enable
+configure terminal
+interface gigabitEthernet 0/0
+ip address 192.168.1.1 255.255.255.0
+no shutdown
+exit
+interface gigabitEthernet 0/1
+ip address 10.0.0.1 255.255.255.252
+no shutdown
+exit
+router ospf 1
+network 192.168.1.0 0.0.0.255 area 0
+network 10.0.0.0 0.0.0.3 area 0
+end
+show ip interface brief
+show ip ospf neighbor
+show ip route
+```
+
+**R2 CLI:**
+```text
+enable
+configure terminal
+interface gigabitEthernet 0/0
+ip address 192.168.2.1 255.255.255.0
+no shutdown
+exit
+interface gigabitEthernet 0/1
+ip address 10.0.0.2 255.255.255.252
+no shutdown
+exit
+router ospf 1
+network 192.168.2.0 0.0.0.255 area 0
+network 10.0.0.0 0.0.0.3 area 0
+end
+show ip interface brief
+show ip ospf neighbor
+show ip route
+```
+**Verify:** OSPF neighbor appears; routes learned with code `O`; ping the remote PC. Interface names may differ—check `show ip interface brief`.
+
+## Q9 – Dynamic Routing: RIP v2
+
+Use the Q8 two-router topology and configure interface IPs and PC gateways first.
+
+**R1:**
+```text
+enable
+configure terminal
+router rip
+version 2
+no auto-summary
+network 192.168.1.0
+network 10.0.0.0
+end
+show ip route
+```
+
+**R2:**
+```text
+enable
+configure terminal
+router rip
+version 2
+no auto-summary
+network 192.168.2.0
+network 10.0.0.0
+end
+show ip route
+```
+**Verify:** RIP-learned routes are marked `R`; ping between PCs on opposite LANs. RIP uses hop count (15 usable hops maximum).
+
+## Q10 – TCP Hello and File Transfer
+
+### Q10(a) – Hello (port 5010)
+
+**Server terminal:**
+```powershell
+g++ server.cpp -o server.exe -lws2_32
+.\server.exe
+```
+**Client terminal:**
+```powershell
+g++ client.cpp -o client.exe -lws2_32
+.\client.exe
+```
+Wireshark filter: `tcp.port == 5010`
+
+### Q10(b) – File transfer (port 5011)
+
+Run inside `Q10_TCP_Hello_File\filetransfer`.
+
+**Server:**
+```powershell
+g++ server.cpp -o server.exe -lws2_32
+.\server.exe
+```
+**Client:**
+```powershell
+g++ client.cpp -o client.exe -lws2_32
+.\client.exe
+```
+Wireshark filter: `tcp.port == 5011`. Verify the received file exists and compare its size/content with the original.
+
+## Q11 – TCP Arithmetic and Trigonometry Calculator (port 5012)
+
+**Server:**
+```powershell
+g++ server.cpp -o server.exe -lws2_32
+.\server.exe
+```
+**Client:**
+```powershell
+g++ client.cpp -o client.exe -lws2_32
+.\client.exe
+```
+Wireshark filter: `tcp.port == 5012`. Test arithmetic operations and sin/cos/tan. This project expects trigonometric angles in degrees.
+
+## Q12 – TCP Audio and Video File Transfer (port 5013)
+
+**Server:**
+```powershell
+g++ server.cpp -o server.exe -lws2_32
+.\server.exe
+```
+**Client:**
+```powershell
+g++ client.cpp -o client.exe -lws2_32
+.\client.exe
+```
+Wireshark filter: `tcp.port == 5013`. Select an audio/video file when prompted and verify the received file. This is file transfer, not live streaming.
+
+## Q13 – UDP File Transfer (port 5003)
+
+**Receiver:**
+```powershell
+g++ receiver.cpp -o receiver.exe -lws2_32
+.\receiver.exe
+```
+**Sender:**
+```powershell
+g++ sender.cpp -o sender.exe -lws2_32
+.\sender.exe
+```
+Wireshark filter: `udp.port == 5003`. Select a text/script/audio/video file and verify the received file's size/content. UDP does not guarantee delivery or ordering; this simple implementation does not provide full retransmission/recovery.
+
+## Q14 – Ethernet, IP, TCP and UDP Packet Formats (Wired/Wireless)
+
+**Aim:** Capture and analyze packet formats in peer-to-peer mode.
+
+1. Open Wireshark and select the active Ethernet or Wi-Fi interface.
+2. For two programs on the same PC using `127.0.0.1`, select **Npcap Loopback Adapter**.
+3. Start capture and generate traffic: ping a peer; run TCP Q10/Q11/Q12/Q18; run UDP Q13/Q19.
+4. Stop capture and inspect protocol details.
+
+| Protocol | Filter |
+|---|---|
+| Ethernet | `eth` |
+| IPv4 | `ip` |
+| TCP | `tcp` |
+| UDP | `udp` |
+| ICMP | `icmp` |
+| DNS | `dns` |
+
+Inspect:
+- **Ethernet II:** destination MAC, source MAC, EtherType.
+- **IPv4:** version, header length, total length, identification, flags/fragment offset, TTL, protocol, checksum, source/destination IP.
+- **TCP:** source/destination ports, sequence and acknowledgment numbers, header length, flags (SYN/ACK/FIN/RST/PSH), window and checksum.
+- **UDP:** source/destination ports, length and checksum.
+
+Click a field to view its byte offset/value. Save using File → Save As. Some adapters do not capture FCS. HTTPS payload is encrypted, but headers remain visible.
+
+## Q15 – Subnetting and IP Addressing in Packet Tracer
+
+**Aim:** Subnet a network and test IP addressing schemes.
+
+Given `192.168.10.0/24`, divide into 4 equal subnets:
+- Borrow 2 bits → `/26`
+- Mask: `255.255.255.192`
+- Block size: 64
+
+| Subnet | Network | Usable hosts | Broadcast |
+|---|---|---|---|
+| 1 | `192.168.10.0/26` | `.1–.62` | `.63` |
+| 2 | `192.168.10.64/26` | `.65–.126` | `.127` |
+| 3 | `192.168.10.128/26` | `.129–.190` | `.191` |
+| 4 | `192.168.10.192/26` | `.193–.254` | `.255` |
+
+**Topology:** Add one router, one switch and PCs. Connect PCs to switch and switch to router using Copper Straight-Through.
+
+For a basic same-subnet test:
+
+| Device | IP | Mask | Gateway |
+|---|---|---|---|
+| Router G0/0 | `192.168.10.1` | `255.255.255.192` | — |
+| PC1 | `192.168.10.10` | `255.255.255.192` | `192.168.10.1` |
+| PC2 | `192.168.10.11` | `255.255.255.192` | `192.168.10.1` |
+| PC3 | `192.168.10.12` | `255.255.255.192` | `192.168.10.1` |
+| PC4 | `192.168.10.13` | `255.255.255.192` | `192.168.10.1` |
+
+Configure PCs via Desktop → IP Configuration → Static.
+
+**Router CLI:**
+```text
+enable
+configure terminal
+interface gigabitEthernet 0/0
+ip address 192.168.10.1 255.255.255.192
+no shutdown
+end
+write memory
+show ip interface brief
+```
+
+**PC Command Prompt:**
+```text
+ping 192.168.10.11
+ping 192.168.10.12
+ping 192.168.10.13
+```
+For Simulation mode, select Add Simple PDU, click source then destination PC, and use Auto Capture/Play to observe ICMP. Save as `Q15_Subnetting_IP_Addressing.pkt`.
+
+## Q16 – DNS Lookup (Hostname ↔ IP)
+
+**Aim:** Given a hostname, return its IP address; given an IP, return its hostname when reverse DNS is configured.
+
+The Windows source should use Winsock functions `WSAStartup()`, `getaddrinfo()`, `getnameinfo()`, `freeaddrinfo()` and `WSACleanup()`.
+
+```powershell
+g++ dns.cpp -o dns.exe -lws2_32
+.\dns.exe
+```
+
+Test `example.com` for forward lookup. Test `8.8.8.8` for reverse lookup. Reverse lookup depends on a PTR record.
+
+Verify independently:
+```powershell
+nslookup example.com
+nslookup 8.8.8.8
+```
+
+## Q17 – Ethernet/IP/TCP/UDP Analysis on Wired Network
+
+**Aim:** Capture and analyze Ethernet, IP, TCP and UDP packet formats on a wired network.
+
+1. Connect to a real wired Ethernet network.
+2. Open Wireshark and select the active **Ethernet** interface.
+3. Start capture and generate traffic (ping gateway/peer, browser request, or TCP/UDP client-server program).
+4. Apply `eth`, `ip`, `tcp`, `udp`.
+5. Inspect Ethernet MAC addresses/EtherType; IPv4 source/destination/TTL/protocol; TCP ports/sequence/ACK/flags; UDP ports/length/checksum.
+6. Open Statistics → Protocol Hierarchy and Statistics → Conversations.
+7. Save as `Q17_Wired_Network_Analysis.pcapng`.
+
+A localhost loopback capture is not a wired Ethernet capture.
+
+## Q18 – TCP Multithreaded Chat (port 5018)
+
+**Server:**
+```powershell
+g++ server.cpp -o server_chat.exe -lws2_32 -pthread
+.\server_chat.exe
+```
+**Client:**
+```powershell
+g++ client.cpp -o client_chat.exe -lws2_32 -pthread
+.\client_chat.exe
+```
+Wireshark filter: `tcp.port == 5018`. Start server first, then client. Exchange messages; use `exit` if supported by the program.
+
+## Q19 – UDP Multithreaded Chat (port 5019)
+
+**Server:**
+```powershell
+g++ server.cpp -o server.exe -lws2_32 -pthread
+.\server.exe
+```
+**Client:**
+```powershell
+g++ client.cpp -o client.exe -lws2_32 -pthread
+.\client.exe
+```
+Wireshark filter: `udp.port == 5019`. Start server first, then client, and exchange messages.
+
+---
+
+# Combined Wireshark Checklist
+
+The lab manual explicitly asks for packet capture/analysis in Q3–Q7, Q10–Q14, Q18 and Q19; Q17 is a separate wired packet-format analysis experiment.
+
+## Interface selection
+- Same PC with localhost (`127.0.0.1`): **Npcap Loopback Adapter**.
+- Two PCs connected by cable: active **Ethernet** interface.
+- Two PCs connected by Wi-Fi: active **Wi-Fi** interface.
+
+## Project port filters
+
+| Question | Filter |
+|---|---|
+| Q10(a) Hello | `tcp.port == 5010` |
+| Q10(b) File transfer | `tcp.port == 5011` |
+| Q11 Calculator | `tcp.port == 5012` |
+| Q12 Audio/Video | `tcp.port == 5013` |
+| Q13 UDP File transfer | `udp.port == 5003` |
+| Q18 TCP Chat | `tcp.port == 5018` |
+| Q19 UDP Chat | `udp.port == 5019` |
+| Q3–Q7 | Use `tcp`/`udp` and the port in the corresponding source code |
+| Q14 and Q17 | `eth`, `ip`, `tcp`, `udp` |
+
+Useful filters:
+```text
+eth
+ip
+tcp
+udp
+icmp
+dns
+tcp.flags.syn == 1
+tcp.analysis.retransmission
+```
+
+Capture before starting the application. Run server/receiver first, then client/sender. Stop capture, apply the filter, expand the protocol fields and save as `.pcapng`.
+
+> If Q5–Q7 simulate frame loss at the application layer while using TCP underneath, the simulated loss is not actual TCP packet loss. Wireshark may show the reliable TCP connection separately from application-level frame/ACK messages.
+
+---
+
+## Final checklist
+
+| Q | What to verify |
+|---|---|
+| 1 | Six encoding outputs |
+| 2 | Wired/wireless setup, IP assignment, ping and commands |
+| 3 | Hamming/error-correction output and peer trace |
+| 4 | CRC remainder/codeword and peer trace |
+| 5 | One-Bit ARQ frame/ACK behaviour |
+| 6 | Go-Back-N window and retransmission behaviour |
+| 7 | Selective Repeat individual ACK behaviour |
+| 8 | OSPF neighbor, learned routes and remote ping |
+| 9 | RIP routes and remote ping |
+| 10 | TCP Hello and file transfer |
+| 11 | Arithmetic and trigonometry results |
+| 12 | Received audio/video file |
+| 13 | Received UDP file |
+| 14 | Ethernet/IP/TCP/UDP headers on wired/wireless |
+| 15 | Subnet calculation, addressing and ping |
+| 16 | Forward and reverse DNS lookup |
+| 17 | Ethernet/IP/TCP/UDP headers on wired interface |
+| 18 | TCP chat in both directions |
+| 19 | UDP chat in both directions |
+
+**Exam reminders**
+- Compile from the correct experiment folder.
+- Start server/receiver before client/sender.
+- `127.0.0.1` is for two processes on the same computer only.
+- For two computers, use the server's LAN IPv4 address and check Windows Firewall.
+- Check the port in source code before using a Wireshark port filter.
+- Save screenshots of outputs, Packet Tracer configurations and Wireshark packet details.
+- Some codebook examples are POSIX/Linux; the socket commands in this README target the Windows Winsock versions used in this project.
+
+
+
+
